@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Mi wishlist</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,500..900&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--cancha:#0d6b45;--noche:#10281d;--papel:#fff;--hoja:#e9f2ec;--linea:#9dbdac;--brillo:#f6c624}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--hoja);color:var(--noche);font:400 1rem/1.5 Figtree,system-ui,sans-serif}
+header{background:repeating-linear-gradient(180deg,var(--cancha) 0 36px,var(--papel) 36px 72px);padding:72px 20px 36px}
+.portada,main,footer{max-width:1040px;margin:0 auto}
+.portada{background:var(--noche);color:var(--papel);padding:28px;display:flex;flex-wrap:wrap;gap:20px;align-items:end;justify-content:space-between}
+h1{font:900 clamp(2.6rem,10vw,6rem)/.9 Anybody,sans-serif;font-stretch:135%}
+:focus-visible{outline:3px solid var(--brillo);outline-offset:3px}
+main,footer{padding:0 20px}
+h2{font:800 1.7rem/1.1 Anybody,sans-serif;font-stretch:115%;margin:48px 0 16px}
+ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+li{position:relative;min-height:230px;padding:16px;border:2px dashed var(--linea);display:flex;flex-direction:column}
+.num{font:900 4.5rem/1 Anybody,sans-serif;font-stretch:50%;color:var(--linea);margin-bottom:auto}
+h3{font:700 1.15rem/1.2 Anybody,sans-serif;margin:16px 0 6px}
+li p{font-size:.92rem}
+li.alta{background:var(--papel);border:6px solid var(--brillo)}
+footer{padding-top:48px;padding-bottom:48px}
+a{color:var(--cancha);font-weight:600}
+.dato{font-weight:600;margin-top:8px}
+li a{color:inherit;font-size:.92rem;margin-top:8px}
+@media(max-width:600px){ul{grid-template-columns:1fr 1fr;gap:10px}li{padding:12px;overflow-wrap:anywhere;hyphens:auto}.num{font-size:3rem}}
+li img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;margin-top:8px}
+.num{font-size:2.2rem;margin-bottom:0}
+li a{margin-top:auto;padding-top:8px}
+</style>
+</head>
+<body>
+<header><div class="portada"><h1>Mi<br>wishlist</h1></div></header>
+<main>
+  <div id="album"><p>Cargando la lista…</p></div>
+</main>
+<footer><p>¿Vas a regalar algo de aquí? Avísame antes para que no se repita. <a id="editar" hidden>Editar lista</a></p></footer>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(c)e.className=c;return e};
+let secciones=[];
+const PLANILLA='1G9ya6Bx-MZ1BzsXTC2n8iDHJdHzZXAA_od2xRpgmhIM';
+
+function csv(t){
+  const filas=[[]];let v='',q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){if(c!=='"')v+=c;else if(t[i+1]==='"'){v+='"';i++}else q=false}
+    else if(c==='"')q=true;
+    else if(c===','){filas.at(-1).push(v);v=''}
+    else if(c==='\n'){filas.at(-1).push(v);v='';filas.push([])}
+    else if(c!=='\r')v+=c;
+  }
+  filas.at(-1).push(v);
+  return filas;
+}
+
+function leer(texto){
+  const [cab,...filas]=csv(texto);
+  const col=Object.fromEntries(cab.map((c,i)=>[c.trim().toLowerCase(),i]));
+  if(!('producto' in col))throw 0;
+  const secs=['Alta','Media','Baja'].map(p=>({nombre:'Prioridad '+p.toLowerCase(),items:[]}));
+  for(const f of filas){
+    const g=k=>(f[col[k]]||'').trim();
+    if(!g('producto'))continue;
+    const k={alta:0,baja:2}[g('prioridad').toLowerCase()]??1;
+    const web=u=>/^https?:\/\//.test(u)?u:'';
+    let precio=g('precio');if(precio&&!precio.startsWith('$'))precio='$'+precio;
+    secs[k].items.push({titulo:g('producto'),desc:g('descripción'),precio,alta:k===0,
+      url:web(g('link')),foto:web(g('foto'))||(g('foto').startsWith('img/')?g('foto'):'')});
+  }
+  return secs;
+}
+
+function pintar(){
+  const album=$('#album');album.replaceChildren();
+  let n=0;
+  for(const s of secciones){
+    const items=s.items;
+    if(!items.length)continue;
+    const ul=el('ul');
+    for(const i of items){
+      const li=el('li','',i.alta?'alta':'');
+      li.append(el('span',String(++n),'num'));
+      if(i.foto){const f=el('img');Object.assign(f,{src:i.foto,alt:i.titulo,loading:'lazy',referrerPolicy:'no-referrer'});f.onerror=()=>f.remove();li.append(f)}
+      li.append(el('h3',i.titulo));
+      if(i.desc)li.append(el('p',i.desc));
+      if(i.precio)li.append(el('p',i.precio,'dato'));
+      if(i.url){const a=el('a','Ver producto');Object.assign(a,{href:i.url,target:'_blank',rel:'noopener'});li.append(a)}
+      ul.append(li);
+    }
+    album.append(el('h2',s.nombre),ul);
+  }
+  if(!album.children.length)album.append(el('h2','Por ahora no hay nada en la lista.'));
+}
+
+
+$('#editar').href=`https://docs.google.com/spreadsheets/d/${PLANILLA}/edit`;
+$('#editar').hidden=false;
+
+fetch(`https://docs.google.com/spreadsheets/d/${PLANILLA}/gviz/tq?tqx=out:csv&headers=1`,{cache:'no-store',credentials:'omit'})
+  .then(r=>{if(!r.ok)throw 0;return r.text()})
+  .then(t=>{secciones=leer(t);pintar()})
+  .catch(()=>$('#album').replaceChildren(el('p','No se pudo cargar la lista. Recarga la página en un momento.')));
+</script>
+</body>
+</html>
