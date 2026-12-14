@@ -104,7 +104,7 @@ function pintar(){
 $('#editar').href=`https://docs.google.com/spreadsheets/d/${PLANILLA}/edit`;
 $('#editar').hidden=false;
 
-fetch(`https://docs.google.com/spreadsheets/d/${PLANILLA}/gviz/tq?tqx=out:csv&headers=1`,{cache:'no-store',credentials:'omit'})
+fetch(`https://docs.google.com/spreadsheets/d/${PLANILLA}/gviz/tq?tqx=out:csv&headers=1&gid=2144889825`,{cache:'no-store',credentials:'omit'})
   .then(r=>{if(!r.ok)throw 0;return r.text()})
   .then(t=>{secciones=leer(t);pintar()})
   .catch(()=>$('#album').replaceChildren(el('p','No se pudo cargar la lista. Recarga la página en un momento.')));
